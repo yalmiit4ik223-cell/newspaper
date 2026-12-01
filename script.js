@@ -1,20 +1,54 @@
-// Небольшое управление газетой. Сейчас макет состоит из одного разворота.
-const prevButton = document.getElementById("prevPage");
-const nextButton = document.getElementById("nextPage");
-const indicator = document.getElementById("pageIndicator");
+const newspaper = document.getElementById("newspaper");
+const prev = document.getElementById("prev");
+const next = document.getElementById("next");
 
-function updateNavigation() {
-  // Когда появятся дополнительные развороты, здесь можно подключить перелистывание.
-  prevButton.disabled = true;
-  nextButton.disabled = true;
-  indicator.textContent = "РАЗВОРОТ 1 ИЗ 1";
-}
-updateNavigation();
+let isOpen = false;
+let spread = 0;
+let busy = false;
 
-// Автоматически подставляем текущую дату в верхнюю строку.
-const dateNode = document.getElementById("today");
-if (dateNode) {
-  dateNode.textContent = new Intl.DateTimeFormat("en-US", {
-    month: "long", day: "numeric", year: "numeric"
-  }).format(new Date()).toUpperCase();
+function render() {
+  newspaper.classList.toggle("is-open", isOpen);
+  prev.disabled = busy || (!isOpen);
+  next.disabled = busy;
 }
+
+function openOrTurnForward() {
+  if (busy) return;
+  if (!isOpen) {
+    isOpen = true;
+    spread = 1;
+    render();
+    return;
+  }
+  // Пока внутренние страницы оставлены пустыми — можно перелистывать чистые развороты.
+  busy = true;
+  newspaper.classList.add("is-turning");
+  window.setTimeout(() => {
+    newspaper.classList.remove("is-turning");
+    spread += 1;
+    busy = false;
+    render();
+  }, 760);
+}
+
+function goBack() {
+  if (busy || !isOpen) return;
+  if (spread > 1) {
+    busy = true;
+    newspaper.classList.add("is-turning");
+    window.setTimeout(() => {
+      newspaper.classList.remove("is-turning");
+      spread -= 1;
+      busy = false;
+      render();
+    }, 760);
+  } else {
+    isOpen = false;
+    spread = 0;
+    render();
+  }
+}
+
+next.addEventListener("click", openOrTurnForward);
+prev.addEventListener("click", goBack);
+render();
